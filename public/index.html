@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chatbot</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="Chat details">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">AI</span>
+          <div>
+            <h1>AI Chatbot</h1>
+            <p>Private assistant workspace</p>
+          </div>
+        </div>
+
+        <section class="panel">
+          <h2>Status</h2>
+          <div class="status-row">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Backend connected</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Session</h2>
+          <button class="secondary-button" id="clearChat" type="button">
+            Clear chat
+          </button>
+        </section>
+      </aside>
+
+      <section class="chat-area" aria-label="Chat conversation">
+        <header class="chat-header">
+          <div>
+            <p class="eyebrow">Assistant</p>
+            <h2>Start a conversation</h2>
+          </div>
+          <span class="model-pill">Custom API ready</span>
+        </header>
+
+        <div class="messages" id="messages" aria-live="polite"></div>
+
+        <form class="composer" id="chatForm">
+          <label class="sr-only" for="messageInput">Message</label>
+          <textarea
+            id="messageInput"
+            name="message"
+            rows="1"
+            placeholder="Ask anything..."
+            autocomplete="off"
+          ></textarea>
+          <button id="sendButton" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+    <template id="messageTemplate">
+      <article class="message">
+        <div class="avatar" aria-hidden="true"></div>
+        <div class="bubble">
+          <div class="message-role"></div>
+          <p class="message-content"></p>
+        </div>
+      </article>
+    </template>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

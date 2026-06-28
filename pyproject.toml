@@ -1,0 +1,8 @@
+[project]
+name = "ai-engineering"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "google>=3.0.0",
+    "google-genai>=2.10.0",
+]
