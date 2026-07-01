@@ -4,10 +4,13 @@ const messagesContainer = document.querySelector("#messages");
 const messageTemplate = document.querySelector("#messageTemplate");
 const sendButton = document.querySelector("#sendButton");
 const clearButton = document.querySelector("#clearChat");
+const roleInputs = document.querySelectorAll("input[name='assistantRole']");
 
 const STORAGE_KEY = "ai-chatbot-messages";
+const ROLE_STORAGE_KEY = "ai-chatbot-selected-role";
 
 let messages = loadMessages();
+let selectedRole = loadSelectedRole();
 
 if (messages.length === 0) {
   messages = [
@@ -18,6 +21,7 @@ if (messages.length === 0) {
   ];
 }
 
+setSelectedRole(selectedRole);
 renderMessages();
 
 form.addEventListener("submit", async (event) => {
@@ -39,7 +43,7 @@ form.addEventListener("submit", async (event) => {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, selectedRole }),
     });
 
     const payload = await response.json();
@@ -79,6 +83,13 @@ clearButton?.addEventListener("click", () => {
   saveMessages();
   renderMessages();
   input.focus();
+});
+
+roleInputs.forEach((roleInput) => {
+  roleInput.addEventListener("change", () => {
+    selectedRole = roleInput.value;
+    localStorage.setItem(ROLE_STORAGE_KEY, selectedRole);
+  });
 });
 
 function addMessage(role, content) {
@@ -128,4 +139,19 @@ function loadMessages() {
 
 function saveMessages() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+}
+
+function loadSelectedRole() {
+  return localStorage.getItem(ROLE_STORAGE_KEY) || "teacher";
+}
+
+function setSelectedRole(role) {
+  const roleInput = document.querySelector(
+    `input[name='assistantRole'][value='${role}']`,
+  );
+
+  if (roleInput) {
+    roleInput.checked = true;
+    selectedRole = role;
+  }
 }

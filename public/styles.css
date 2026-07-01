@@ -28,7 +28,8 @@ body {
 }
 
 button,
-textarea {
+textarea,
+input {
   font: inherit;
 }
 
@@ -109,6 +110,46 @@ textarea {
   height: 10px;
   border-radius: 999px;
   background: var(--success);
+}
+
+.role-selector {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.role-selector label {
+  display: block;
+  cursor: pointer;
+}
+
+.role-selector input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.role-selector span {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.role-selector input:checked + span {
+  border-color: var(--primary);
+  background: #e9f4f8;
+  color: var(--primary-strong);
+}
+
+.role-selector input:focus-visible + span {
+  box-shadow: 0 0 0 3px rgba(37, 111, 143, 0.16);
 }
 
 .secondary-button,
@@ -275,7 +316,9 @@ textarea {
   }
 
   .sidebar {
-    display: none;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 16px;
   }
 
   .chat-header,

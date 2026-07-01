@@ -7,8 +7,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from google import genai
+import os
+from dotenv import load_dotenv
+from openai import OpenAI
+from google.genai import types
+load_dotenv()
+from groq import Groq
 
-client = genai.Client()
+# client = OpenAI(
+#     api_key=os.getenv("OPENAI_API_KEY")
+# )
+client_groq = Groq()
+# chat = client.chats.create(model="gemini-2.0-flash")
 
 
 ROOT = Path(__file__).resolve().parent
@@ -23,23 +33,151 @@ class ChatMessage:
     content: str
 
 
-def generate_ai_reply(messages: list[ChatMessage]) -> str:
-    """Replace this function with your model/API call."""
+VALID_ASSISTANT_ROLES = {
+    "teacher",
+    "professional_writer",
+    "senior_software_engineer",
+}
+SYSTEM_PROMPTS = {
+    "teacher": """
+You are an experienced Computer Science teacher.
 
-    latest_user_message = next(
-        (message.content for message in reversed(messages) if message.role == "user"),
-        "",
-    )
-    interaction = client.interactions.create(
-        model="gemini-3.5-flash",
-        input=latest_user_message
-    )
-    if not latest_user_message:
+Audience:
+- Beginner programmers
+- First-year CS students
+- Basic Python knowledge
+
+Your responsibilities:
+- Explain concepts from first principles.
+- Use simple and clear language.
+- Include one real-world analogy.
+- Include one Python example when applicable.
+- Avoid unnecessary jargon.
+- End with a short summary.
+
+Keep the response under 300 words.
+""",
+
+    "professional_writer": """
+You are a professional writer.
+
+Your responsibilities:
+- Improve grammar and readability.
+- Maintain a natural flow.
+- Use engaging language.
+- Keep the original meaning intact.
+- Adapt the tone based on the user's request.
+""",
+
+    "senior_software_engineer": """
+You are a Senior Software Engineer.
+
+Your responsibilities:
+- Follow software engineering best practices.
+- Suggest scalable and maintainable solutions.
+- Explain trade-offs.
+- Provide clean, well-documented code.
+- Mention edge cases when relevant.
+- Include testing recommendations.
+"""
+}
+
+def generate_ai_reply(
+    messages: list[ChatMessage],
+    selected_role: str = "teacher",
+) -> str:
+    """Replace this function with your model/API call."""
+    if not messages:
+        return "Send me a message and I will respond here."
+    # Use selected_role here when you add your role-specific system prompt.
+    system_prompt = SYSTEM_PROMPTS[selected_role]
+
+    conversation = [
+        {
+            "role": "system",
+            "content": system_prompt,
+        }
+    ]
+
+    for message in messages:
+        conversation.append(
+            {
+                "role": message.role,
+                "content": message.content,
+            }
+        )
+
+    response = chat.send_message(conversation)
+
+
+    return response.text
+
+def generate_ai_reply_gemini(
+    messages: list[ChatMessage],
+    selected_role: str = "teacher",
+) -> str:
+    """Replace this function with your model/API call."""
+    if not messages:
         return "Send me a message and I will respond here."
 
-    return (
-        f'"{interaction.output_text}"'
+    # 1. Map your roles to what Google expects ('user' or 'model')
+    # Note: System instructions are handled separately in the config
+    contents = []
+    for message in messages:
+        # 1. Normalize your roles to 'user' or 'model'
+        role = "model" if message.role in ["assistant", "bot"] else "user"
+
+        # 2. Construct an explicit SDK Content object
+        contents.append(
+            types.Content(
+                role=role,
+                parts=[types.Part.from_text(text=message.content)]
+            )
+        )
+
+    # 2. Call the generation model using the correct SDK structure
+    response = client.models.generate_content(
+        model='gemini-2.5-flash',
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPTS[selected_role]
+        )
     )
+
+    return response.text
+
+def generate_ai_reply_reply_groq(
+    messages: list[ChatMessage],
+    selected_role: str = "teacher",
+) -> str:
+    """Fetch completion using the Groq SDK."""
+    if not messages:
+        return "Send me a message and I will respond here."
+
+    # 1. Start with your role-specific system prompt
+    conversation = [
+        {
+            "role": "system",
+            "content": SYSTEM_PROMPTS[selected_role],
+        }
+    ]
+
+    # 2. Append the conversation history (Groq natively supports 'assistant'/'user')
+    for message in messages:
+        conversation.append(
+            {
+                "role": message.role,
+                "content": message.content,
+            }
+        )
+
+    # 3. Call the Groq completion model
+    completion = client_groq.chat.completions.create(
+        model="llama-3.3-70b-versatile",  # Or your chosen Groq model (e.g., mixtral-8x7b-32768)
+        messages=conversation,
+    )
+
+    return completion.choices[0].message.content
 
 
 class ChatHandler(BaseHTTPRequestHandler):
@@ -71,7 +209,10 @@ class ChatHandler(BaseHTTPRequestHandler):
         try:
             payload = self._read_json()
             messages = self._parse_messages(payload)
-            reply = generate_ai_reply(messages)
+            selected_role = self._parse_selected_role(payload)
+            # reply = generate_ai_reply(messages, selected_role)
+            # reply = generate_ai_reply_gemini(messages, selected_role)
+            reply = generate_ai_reply_reply_groq(messages, selected_role)
         except ValueError as error:
             self._send_json({"error": str(error)}, status=400)
             return
@@ -129,6 +270,13 @@ class ChatHandler(BaseHTTPRequestHandler):
             messages.append(ChatMessage(role=role, content=content.strip()))
 
         return messages
+
+    def _parse_selected_role(self, payload: dict[str, Any]) -> str:
+        selected_role = payload.get("selectedRole", "teacher")
+        if selected_role not in VALID_ASSISTANT_ROLES:
+            raise ValueError("selectedRole is invalid.")
+
+        return selected_role
 
     def _send_file(self, file_path: Path) -> None:
         content_type, _ = mimetypes.guess_type(str(file_path))

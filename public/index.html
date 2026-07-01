@@ -26,6 +26,38 @@
         </section>
 
         <section class="panel">
+          <h2>Role</h2>
+          <fieldset class="role-selector" id="roleSelector">
+            <legend class="sr-only">Assistant role</legend>
+            <label>
+              <input
+                type="radio"
+                name="assistantRole"
+                value="teacher"
+                checked
+              />
+              <span>Teacher</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="assistantRole"
+                value="professional_writer"
+              />
+              <span>Professional writer</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="assistantRole"
+                value="senior_software_engineer"
+              />
+              <span>Senior software engineer</span>
+            </label>
+          </fieldset>
+        </section>
+
+        <section class="panel">
           <h2>Session</h2>
           <button class="secondary-button" id="clearChat" type="button">
             Clear chat
